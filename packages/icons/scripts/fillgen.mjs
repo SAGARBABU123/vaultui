@@ -117,6 +117,38 @@ export function generateFill(inner, width = 2) {
   );
 }
 
+/* ------------------------------- badges ---------------------------------- */
+
+/**
+ * A status badge as one even-odd path: solid disc with the symbol knocked out.
+ * The base glyph must leave clearance around the badge (see icon-policy).
+ */
+export function badgeFill(cx, cy, r, kind) {
+  const disc = `M${r2(cx - r)} ${r2(cy)}a${r2(r)} ${r2(r)} 0 1 0 ${r2(r * 2)} 0a${r2(r)} ${r2(r)} 0 1 0 ${r2(-r * 2)} 0Z`;
+  const s = r;
+  const shapes = {
+    check: [[-0.62, -0.05], [-0.24, 0.33], [0.58, -0.5], [0.8, -0.28], [-0.24, 0.75], [-0.84, 0.15]],
+    plus: [
+      [-0.24, -0.75], [0.24, -0.75], [0.24, -0.24], [0.75, -0.24], [0.75, 0.24], [0.24, 0.24],
+      [0.24, 0.75], [-0.24, 0.75], [-0.24, 0.24], [-0.75, 0.24], [-0.75, -0.24], [-0.24, -0.24],
+    ],
+    bang: [
+      [-0.26, -0.8], [0.26, -0.8], [0.26, 0.22], [-0.26, 0.22],
+    ],
+    x: [
+      [-0.75, -0.55], [-0.55, -0.75], [0, -0.2], [0.55, -0.75], [0.75, -0.55], [0.2, 0],
+      [0.75, 0.55], [0.55, 0.75], [0, 0.2], [-0.55, 0.75], [-0.75, 0.55], [-0.2, 0],
+    ],
+  };
+  const pts = shapes[kind];
+  if (!pts) throw new Error(`unknown badge symbol: ${kind}`);
+  const poly = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${r2(cx + x * s)} ${r2(cy + y * s)}`).join("") + "Z";
+  const dot = kind === "bang"
+    ? `M${r2(cx - 0.26 * s)} ${r2(cy + 0.44 * s)}h${r2(0.52 * s)}v${r2(0.46 * s)}h${r2(-0.52 * s)}Z`
+    : "";
+  return `<path d="${disc}${poly}${dot}" fill-rule="evenodd"/>`;
+}
+
 if (process.argv[1]?.endsWith("fillgen.mjs")) {
   const inner = process.argv[2] || "";
   const width = Number(process.argv[3] || 2);
