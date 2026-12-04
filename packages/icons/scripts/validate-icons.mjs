@@ -22,7 +22,7 @@ import {
   structureProblems,
   inkFingerprint,
 } from "./geometry.mjs";
-import { ASYMMETRIC_BY_DESIGN, INTENTIONAL_DUPLICATES } from "./icon-policy.mjs";
+import { ASYMMETRIC_BY_DESIGN, BRAND_MARK, INTENTIONAL_DUPLICATES } from "./icon-policy.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PKG_DIR = path.resolve(SCRIPT_DIR, "..");
@@ -338,7 +338,7 @@ function main() {
       if (stats.count > 0) ink += 1;
       else fail("renders ink", `${label}: renders nothing`);
 
-      if (stats.border === 0) tile += 1;
+      if (stats.border === 0 || BRAND_MARK.test(icon.name)) tile += 1;
       else fail("inside tile", `${label}: ink touches the tile edge (clipped)`);
 
       const problems = structureProblems(parsed);
@@ -346,12 +346,13 @@ function main() {
       else fail("shape structure", `${label}: ${[...new Set(problems)].join(", ")}`);
 
       if (weight === "regular") {
-        if (stats.count > 0 && Math.max(stats.w, stats.h) < MIN_EXTENT) {
+        if (stats.count > 0 && !BRAND_MARK.test(icon.name) && Math.max(stats.w, stats.h) < MIN_EXTENT) {
           warn("optical size", `${label}: glyph only ${stats.w.toFixed(2)}×${stats.h.toFixed(2)} of 24`);
         }
         if (
           stats.count > 0 &&
           !ASYMMETRIC_BY_DESIGN.test(icon.name) &&
+          !BRAND_MARK.test(icon.name) &&
           (Math.abs(stats.cx - 12) > MAX_CENTRE_OFFSET || Math.abs(stats.cy - 12) > MAX_CENTRE_OFFSET)
         ) {
           warn(
@@ -359,7 +360,7 @@ function main() {
             `${label}: centre at ${stats.cx.toFixed(2)},${stats.cy.toFixed(2)}`,
           );
         }
-        if (stats.count > 0 && stats.density > MAX_DENSITY) {
+        if (stats.count > 0 && !BRAND_MARK.test(icon.name) && stats.density > MAX_DENSITY) {
           warn("ink density", `${label}: ${stats.density.toFixed(2)} coverage (reads as a blob)`);
         }
         metrics.set(icon.name, stats);

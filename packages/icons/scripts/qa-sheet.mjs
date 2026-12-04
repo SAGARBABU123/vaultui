@@ -12,8 +12,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseSvg, rasterize, inkStats, structureProblems } from "./geometry.mjs";
-import { ASYMMETRIC_BY_DESIGN, CRAFT, INTENTIONAL_DUPLICATES } from "./icon-policy.mjs";
+import { parseSvg, rasterize, inkStats, structureProblems, inkFingerprint } from "./geometry.mjs";
+import { ASYMMETRIC_BY_DESIGN, BRAND_MARK, CRAFT, INTENTIONAL_DUPLICATES } from "./icon-policy.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -56,31 +56,30 @@ for (const icon of manifest.icons) {
   const stats = inkStats(mask);
   const issues = [];
   if (stats.count === 0) issues.push("renders nothing");
-  if (stats.border > 0) issues.push("clipped");
+  if (stats.border > 0 && !BRAND_MARK.test(icon.name)) issues.push("clipped");
   for (const problem of structureProblems(parseSvg(svg))) issues.push(problem);
   const fillSvg = fill.get(icon.name);
   if (fillSvg) {
     for (const problem of structureProblems(parseSvg(fillSvg))) issues.push(`fill: ${problem}`);
     if (inkStats(rasterize(parseSvg(fillSvg))).count === 0) issues.push("fill: renders nothing");
   }
-  if (stats.count > 0 && Math.max(stats.w, stats.h) < CRAFT.minExtent) {
+  if (stats.count > 0 && !BRAND_MARK.test(icon.name) && Math.max(stats.w, stats.h) < CRAFT.minExtent) {
     issues.push(`undersized ${stats.w.toFixed(1)}×${stats.h.toFixed(1)}`);
   }
   if (
     stats.count > 0 &&
     !ASYMMETRIC_BY_DESIGN.test(icon.name) &&
+    !BRAND_MARK.test(icon.name) &&
     (Math.abs(stats.cx - 12) > CRAFT.maxCentreOffset || Math.abs(stats.cy - 12) > CRAFT.maxCentreOffset)
   ) {
     issues.push(`off-centre ${stats.cx.toFixed(1)},${stats.cy.toFixed(1)}`);
   }
-  if (stats.count > 0 && stats.density > CRAFT.maxDensity) {
+  if (stats.count > 0 && !BRAND_MARK.test(icon.name) && stats.density > CRAFT.maxDensity) {
     issues.push(`dense ${(stats.density * 100).toFixed(0)}%`);
   }
   if (issues.length) findings.set(icon.name, issues);
   if (stats.count > 0) {
-    let bits = "";
-    const mask2 = mask;
-    for (let j = 0; j < 64; j += 2) for (let i = 0; i < 64; i += 2) bits += mask2[j * 64 + i] ? "1" : "0";
+    const bits = inkFingerprint(mask);
     if (!fingerprints.has(bits)) fingerprints.set(bits, []);
     fingerprints.get(bits).push(icon.name);
   }

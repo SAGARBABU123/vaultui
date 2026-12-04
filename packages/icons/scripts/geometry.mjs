@@ -520,11 +520,13 @@ export function structureProblems(parsed) {
   return problems;
 }
 
-/** Stable ink fingerprint (16×16 occupancy, 2×2 pooled) for duplicate detection. */
+/**
+ * Stable ink fingerprint for duplicate detection. Full resolution: two glyphs
+ * are only "the same drawing" when every pixel matches (a pooled 16×16 grid
+ * made distinct brand marks collide).
+ */
 export function inkFingerprint(ink) {
   let bits = "";
-  for (let j = 0; j < GRID; j += 2) {
-    for (let i = 0; i < GRID; i += 2) bits += ink[j * GRID + i] ? "1" : "0";
-  }
+  for (let k = 0; k < ink.length; k += 1) bits += ink[k] ? "1" : "0";
   return bits;
 }

@@ -19,7 +19,16 @@ export const ASYMMETRIC_BY_DESIGN =
 export const INTENTIONAL_DUPLICATES = [
   ["gear", "settings"],
   ["sidebar", "sidebar-simple"],
+  ["gitlab-logo", "gitlab-logo-simple"],
 ];
+
+/**
+ * Official brand marks ship as Simple Icons single-path fills (CC0 1.0) and are
+ * drawn to fill the whole 24 box, exactly like the marks do everywhere else.
+ * They are exempt from the live-area, centring and density rules — but not from
+ * "renders ink".
+ */
+export const BRAND_MARK = /-logo(-simple)?$/;
 
 /** Optical thresholds used by the validator and the QA sheet. */
 export const CRAFT = {

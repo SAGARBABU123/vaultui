@@ -28,3 +28,20 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Simple Icons (brand & platform marks)
+
+The brand and platform logos in this package (`*-logo` glyphs, e.g.
+`github-logo`, `figma-logo`, `google-chrome-logo`, `slack-logo`) are the
+official single-path marks from
+[Simple Icons](https://github.com/simple-icons/simple-icons), redistributed
+under **CC0 1.0 Universal**.
+
+Brand names, logos and trademarks are the property of their respective owners
+and are used here only to refer to those products and services (nominative
+use). They are rendered as one solid mark in every weight on purpose — an
+outlined logo in a "thin" weight would misrepresent the brand.
+
+Logo files were taken from `simple-icons@latest` on the date of the batch
+commit; see `original/specs-batch-zz-social.mjs` for the exact per-icon slug
+provenance.
