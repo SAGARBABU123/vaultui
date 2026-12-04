@@ -90,8 +90,9 @@ export default {
       const response = await transport.handleRequest(request);
       return withCors(response);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      return json({ jsonrpc: "2.0", error: { code: -32603, message }, id: null }, 500);
+      // Never leak internals to the client: log the detail, answer generically.
+      console.error("[icons-mcp] request failed", error);
+      return json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal error" }, id: null }, 500);
     }
   },
 };
