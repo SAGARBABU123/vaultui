@@ -2,7 +2,7 @@
   "name": "vault-ui",
   "version": "0.0.1",
   "private": true,
-  "description": "Vault UI — premium React + Tailwind component marketplace (monorepo)",
+  "description": "Vault UI \u2014 premium React + Tailwind component marketplace (monorepo)",
   "packageManager": "pnpm@11.5.2",
   "engines": {
     "node": ">=20"
@@ -15,11 +15,12 @@
     "components": "pnpm --filter @vaultui/components dev",
     "components:build": "pnpm --filter @vaultui/components build",
     "icons": "pnpm --filter @vaultui/icons-site dev",
-    "icons:build": "pnpm --filter @vaultui/icons-site build",
-    "icons:validate": "node packages/icons/scripts/validate-icons.mjs",
+    "icons:build": "pnpm --filter @vaultui/icons build",
+    "icons:validate": "pnpm --filter @vaultui/icons validate",
     "storybook": "pnpm --filter @vaultui/storybook storybook",
     "clean": "turbo run clean && rm -rf node_modules",
-    "publish:free": "cd packages/tokens && npm publish --access public && cd ../../packages/utils && npm publish --access public && cd ../../packages/ui && npm publish --access public"
+    "publish:free": "cd packages/tokens && npm publish --access public && cd ../../packages/utils && npm publish --access public && cd ../../packages/ui && npm publish --access public",
+    "icons:qa": "pnpm --filter @vaultui/icons qa"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

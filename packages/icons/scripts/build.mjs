@@ -36,15 +36,18 @@ async function loadBatches() {
 
   const icons = {};
   const fills = {};
+  const solid = new Set();
   for (const file of files) {
     const mod = await import(pathToFileURL(path.join(dir, file)).href);
     for (const [key, value] of Object.entries(mod)) {
       if (!key.startsWith("BATCH_")) continue;
-      if (key.endsWith("_FILLS")) Object.assign(fills, value);
+      if (key.endsWith("_SOLID")) {
+        for (const name of value) solid.add(name);
+      } else if (key.endsWith("_FILLS")) Object.assign(fills, value);
       else Object.assign(icons, value);
     }
   }
-  return { icons, fills };
+  return { icons, fills, solid };
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -188,8 +191,15 @@ async function main() {
 
     const inner = originalGlyphs[name];
     const fill = originalFills[name] ?? inner;
+    // Solid marks (official brand logos) keep one drawing across all weights:
+    // a logo outline in "thin" is not a logo.
+    // Official brand marks are their own silhouette: use the mark for the fill
+    // weight, not a legacy hand-drawn fills entry.
+    const solidGlyph = batches.solid.has(name);
     for (const weight of WEIGHTS) {
-      shards.get(`${weight}/${shardKey(name)}`)[name] = renderIcon(inner, fill, weight);
+      shards.get(`${weight}/${shardKey(name)}`)[name] = solidGlyph
+        ? renderIcon(inner, inner, "fill")
+        : renderIcon(inner, fill, weight);
     }
   }
 
