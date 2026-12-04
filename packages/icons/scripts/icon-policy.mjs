@@ -10,7 +10,7 @@
 
 /** Centre offset is meaningful for these families — do not warn on them. */
 export const ASYMMETRIC_BY_DESIGN =
-  /^(align-|arrow-|caret-|chevron-|indent|outdent|text-align|list-|sort-|upload|download|external-link|sign-in|sign-out|log-in|log-out|corner|sidebar|panel|tray|queue|skip-|row-|column-)/;
+  /^(align-|arrow-|caret-|chevron-|indent|outdent|text-align|list-|sort-|upload|download|external-link|sign-in|sign-out|log-in|log-out|corner|sidebar|panel|tray|queue|skip-|row-|column-|cell-signal-)/;
 
 /**
  * Deliberate duplicates: two names, one drawing. Keep this list tiny and
