@@ -349,8 +349,9 @@ export function parseSvg(svg) {
     if (a.stroke === "none") stroke = 0;
     else if (a["stroke-width"] !== undefined) stroke = parseFloat(a["stroke-width"]);
     const fill = a.fill !== undefined ? a.fill !== "none" : rootFill;
+    const fillRule = a["fill-rule"] || root["fill-rule"] || "nonzero";
     const subpaths = shapeSubpaths(tag, a);
-    shapes.push({ tag, subpaths, stroke, fill, attrs: a });
+    shapes.push({ tag, subpaths, stroke, fill, fillRule, attrs: a });
   }
   return { shapes, stroke: rootStroke, fill: rootFill, viewBox: vb, width: vb[2] || 24 };
 }
@@ -483,6 +484,9 @@ export function structureProblems(parsed) {
   const problems = [];
   const scale = 24 / (parsed.width || 24);
   for (const s of parsed.shapes) {
+    // Only filled geometry must enclose area. A stroked subpath is a line, and
+    // even-odd fills intentionally describe holes that way.
+    if (!s.fill || s.fillRule === "evenodd") continue;
     for (const sp of s.subpaths) {
       const pts = sp.pts;
       if (pts.length < 2) continue;
