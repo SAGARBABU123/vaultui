@@ -361,7 +361,14 @@ function main() {
             `${label}: centre at ${stats.cx.toFixed(2)},${stats.cy.toFixed(2)}`,
           );
         }
-        if (stats.count > 0 && !BRAND_MARK.test(icon.name) && stats.density > MAX_DENSITY) {
+        // A single line or dot fills its own bbox by definition — only judge
+        // glyphs that actually have area in both axes.
+        if (
+          stats.count > 0 &&
+          !BRAND_MARK.test(icon.name) &&
+          Math.min(stats.w, stats.h) >= 6 &&
+          stats.density > MAX_DENSITY
+        ) {
           warn("ink density", `${label}: ${stats.density.toFixed(2)} coverage (reads as a blob)`);
         }
         metrics.set(icon.name, stats);
