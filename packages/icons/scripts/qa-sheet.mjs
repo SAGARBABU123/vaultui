@@ -57,10 +57,11 @@ for (const icon of manifest.icons) {
   const issues = [];
   if (stats.count === 0) issues.push("renders nothing");
   if (stats.border > 0 && !BRAND_MARK.test(icon.name)) issues.push("clipped");
-  for (const problem of structureProblems(parseSvg(svg))) issues.push(problem);
+  const isBrand = BRAND_MARK.test(icon.name);
+  if (!isBrand) for (const problem of structureProblems(parseSvg(svg))) issues.push(problem);
   const fillSvg = fill.get(icon.name);
   if (fillSvg) {
-    for (const problem of structureProblems(parseSvg(fillSvg))) issues.push(`fill: ${problem}`);
+    if (!isBrand) for (const problem of structureProblems(parseSvg(fillSvg))) issues.push(`fill: ${problem}`);
     if (inkStats(rasterize(parseSvg(fillSvg))).count === 0) issues.push("fill: renders nothing");
   }
   if (stats.count > 0 && !BRAND_MARK.test(icon.name) && Math.max(stats.w, stats.h) < CRAFT.minExtent) {

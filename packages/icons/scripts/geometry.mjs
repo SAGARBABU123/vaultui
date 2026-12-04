@@ -113,9 +113,15 @@ const quad = (p0, p1, p2, n = 8) => {
   return out;
 };
 
-/** Flatten a path `d` into subpaths of points. Tracks zero-length segments. */
+/**
+ * Flatten a path `d` into subpaths of points.
+ *
+ * Scanned character-by-character: SVG allows arc flags to be glued to the next
+ * number ("a4 4 0 013.045-1.306" means flags 0,1 then x=3.045), which a naive
+ * number tokenizer turns into 13.045 — many real brand marks are written that way.
+ */
 export function pathToSubpaths(d) {
-  const t = tokenize(d);
+  let i = 0;
   const subpaths = [];
   let cur = null;
   let x = 0;
@@ -125,8 +131,36 @@ export function pathToSubpaths(d) {
   let prevCtrl = null;
   let prevQ = null;
   let cmd = null;
-  let i = 0;
-  const isNum = (v) => typeof v === "number";
+
+  const skip = () => {
+    while (i < d.length && /[\s,]/.test(d[i])) i += 1;
+  };
+  const readNum = () => {
+    skip();
+    const start = i;
+    if (d[i] === "+" || d[i] === "-") i += 1;
+    while (i < d.length && /[0-9]/.test(d[i])) i += 1;
+    if (d[i] === ".") {
+      i += 1;
+      while (i < d.length && /[0-9]/.test(d[i])) i += 1;
+    }
+    if (d[i] === "e" || d[i] === "E") {
+      i += 1;
+      if (d[i] === "+" || d[i] === "-") i += 1;
+      while (i < d.length && /[0-9]/.test(d[i])) i += 1;
+    }
+    return parseFloat(d.slice(start, i));
+  };
+  const readFlag = () => {
+    skip();
+    const c = d[i];
+    i += 1;
+    return c === "1" ? 1 : 0;
+  };
+  const hasNum = () => {
+    skip();
+    return i < d.length && /[0-9+\-.]/.test(d[i]);
+  };
 
   const start = (px, py) => {
     cur = { pts: [[px, py]], closed: false, zeroLength: 0, noopMoves: 0 };
@@ -134,22 +168,31 @@ export function pathToSubpaths(d) {
     sx = px;
     sy = py;
   };
+  const push = (px, py) => {
+    if (!cur) return;
+    if (px === x && py === y) cur.zeroLength += 1;
+    else cur.pts.push([px, py]);
+    x = px;
+    y = py;
+  };
 
-  while (i < t.length) {
-    if (typeof t[i] === "string") cmd = t[i++];
-    else if (!cmd) {
+  while (i < d.length) {
+    skip();
+    if (i >= d.length) break;
+    if (/[a-zA-Z]/.test(d[i])) {
+      cmd = d[i];
+      i += 1;
+    } else if (!cmd) {
       i += 1;
       continue;
     }
     const rel = cmd === cmd.toLowerCase() && cmd.toLowerCase() !== "z";
     const C = cmd.toUpperCase();
-    const n = (k = 1) => t[i + k];
     const ox = rel ? x : 0;
     const oy = rel ? y : 0;
 
     if (C === "Z") {
       if (cur) {
-        if (x === sx && y === sy) cur.zeroLength += 0;
         cur.closed = true;
         cur.pts.push([sx, sy]);
       }
@@ -160,14 +203,14 @@ export function pathToSubpaths(d) {
       prevQ = null;
       continue;
     }
-    if (!isNum(t[i])) {
+    if (!hasNum()) {
       cmd = null;
       continue;
     }
+
     if (C === "M") {
-      const px = ox + n(0);
-      const py = oy + n(1);
-      i += 2;
+      const px = ox + readNum();
+      const py = oy + readNum();
       start(px, py);
       x = px;
       y = py;
@@ -181,40 +224,27 @@ export function pathToSubpaths(d) {
       continue;
     }
 
-    const push = (px, py) => {
-      if (px === x && py === y) cur.zeroLength += 1;
-      else cur.pts.push([px, py]);
-      x = px;
-      y = py;
-    };
-
     if (C === "L") {
-      const nx = ox + n(0);
-      const ny = oy + n(1);
-      i += 2;
-      push(nx, ny);
+      push(ox + readNum(), oy + readNum());
       prevCtrl = null;
       prevQ = null;
     } else if (C === "H") {
-      const nx = (rel ? x : 0) + n(0);
-      i += 1;
+      const nx = (rel ? x : 0) + readNum();
       if (nx === x) cur.noopMoves += 1;
       push(nx, y);
       prevCtrl = null;
       prevQ = null;
     } else if (C === "V") {
-      const ny = (rel ? y : 0) + n(0);
-      i += 1;
+      const ny = (rel ? y : 0) + readNum();
       if (ny === y) cur.noopMoves += 1;
       push(x, ny);
       prevCtrl = null;
       prevQ = null;
     } else if (C === "C") {
       const p0 = [x, y];
-      const p1 = [ox + n(0), oy + n(1)];
-      const p2 = [ox + n(2), oy + n(3)];
-      const p3 = [ox + n(4), oy + n(5)];
-      i += 6;
+      const p1 = [ox + readNum(), oy + readNum()];
+      const p2 = [ox + readNum(), oy + readNum()];
+      const p3 = [ox + readNum(), oy + readNum()];
       cur.pts.push(...cubic(p0, p1, p2, p3));
       prevCtrl = p2;
       prevQ = null;
@@ -223,9 +253,8 @@ export function pathToSubpaths(d) {
     } else if (C === "S") {
       const p0 = [x, y];
       const p1 = prevCtrl ? [2 * x - prevCtrl[0], 2 * y - prevCtrl[1]] : p0;
-      const p2 = [ox + n(0), oy + n(1)];
-      const p3 = [ox + n(2), oy + n(3)];
-      i += 4;
+      const p2 = [ox + readNum(), oy + readNum()];
+      const p3 = [ox + readNum(), oy + readNum()];
       cur.pts.push(...cubic(p0, p1, p2, p3));
       prevCtrl = p2;
       prevQ = null;
@@ -233,9 +262,8 @@ export function pathToSubpaths(d) {
       y = p3[1];
     } else if (C === "Q") {
       const p0 = [x, y];
-      const p1 = [ox + n(0), oy + n(1)];
-      const p2 = [ox + n(2), oy + n(3)];
-      i += 4;
+      const p1 = [ox + readNum(), oy + readNum()];
+      const p2 = [ox + readNum(), oy + readNum()];
       cur.pts.push(...quad(p0, p1, p2));
       prevQ = p1;
       prevCtrl = null;
@@ -244,22 +272,20 @@ export function pathToSubpaths(d) {
     } else if (C === "T") {
       const p0 = [x, y];
       const p1 = prevQ ? [2 * x - prevQ[0], 2 * y - prevQ[1]] : p0;
-      const p2 = [ox + n(0), oy + n(1)];
-      i += 2;
+      const p2 = [ox + readNum(), oy + readNum()];
       cur.pts.push(...quad(p0, p1, p2));
       prevQ = p1;
       prevCtrl = null;
       x = p2[0];
       y = p2[1];
     } else if (C === "A") {
-      const rx = n(0);
-      const ry = n(1);
-      const phi = n(2);
-      const large = n(3) ? 1 : 0;
-      const sweep = n(4) ? 1 : 0;
-      const ex = ox + n(5);
-      const ey = oy + n(6);
-      i += 7;
+      const rx = readNum();
+      const ry = readNum();
+      const phi = readNum();
+      const large = readFlag();
+      const sweep = readFlag();
+      const ex = ox + readNum();
+      const ey = oy + readNum();
       cur.pts.push(...arcPoints(x, y, rx, ry, phi, large, sweep, ex, ey));
       x = ex;
       y = ey;
@@ -269,6 +295,7 @@ export function pathToSubpaths(d) {
       i += 1;
     }
   }
+
   return subpaths;
 }
 

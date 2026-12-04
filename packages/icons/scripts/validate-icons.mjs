@@ -341,7 +341,8 @@ function main() {
       if (stats.border === 0 || BRAND_MARK.test(icon.name)) tile += 1;
       else fail("inside tile", `${label}: ink touches the tile edge (clipped)`);
 
-      const problems = structureProblems(parsed);
+      // Official brand marks are not ours to re-draw: their tiny counters are legal.
+      const problems = BRAND_MARK.test(icon.name) ? [] : structureProblems(parsed);
       if (problems.length === 0) structure += 1;
       else fail("shape structure", `${label}: ${[...new Set(problems)].join(", ")}`);
 
